@@ -25,7 +25,10 @@
    .personal-manager-dialog button{min-height:42px;padding:8px 14px;border:1px solid #216fbb;border-radius:8px;background:#216fbb;color:#fff;font:inherit;cursor:pointer}
    .personal-manager-dialog .manager-dialog-close{position:absolute;top:12px;right:12px;min-height:32px;width:32px;padding:0;background:white;border:0;color:#526b80;font-size:25px}
    .personal-manager-dialog :focus-visible{outline:3px solid #91c5f6;outline-offset:2px}
-   .personal-manager-dialog button:disabled{opacity:.6;cursor:wait}`;host.head.append(style);
+   .personal-manager-dialog button:disabled{opacity:.6;cursor:wait}
+   .personal-manager-dialog .template-file-list{padding-left:20px;margin:0 0 16px;overflow-wrap:anywhere;font-size:13px}
+   .personal-manager-dialog .template-file-list li[data-state=error]{color:#b32f3d}
+   .personal-manager-dialog .template-file-list li[data-state=saved]{color:#247344}`;host.head.append(style);
   }
   const dialog=host.createElement('dialog');managerDialog=dialog;dialog.className='personal-manager-dialog';dialog.setAttribute('aria-labelledby',which+'-heading');
   const close=host.createElement('button');close.type='button';close.className='manager-dialog-close';close.textContent='×';close.setAttribute('aria-label','Schließen');close.onclick=()=>dialog.close();
@@ -528,19 +531,36 @@
      status(error.message.includes('function')?'Bitte zuerst das SQL-Update für persönliche Übungen in Supabase ausführen.':error.message);
     }finally{button.disabled=false;}
    };
+   let uploadBatch=[];
+   function renderUploadBatch(){
+    const list=$('template-files');list.replaceChildren();list.hidden=uploadBatch.length===0;
+    for(const item of uploadBatch){const row=document.createElement('li');row.dataset.state=item.state;row.textContent=item.title+(item.state==='saved'?' · Hinzugefügt':item.state==='saving'?' · Wird hinzugefügt …':item.error?' · '+item.error:'');list.append(row);}
+   }
+   $('template-file').onchange=()=>{uploadBatch=[...$('template-file').files].map(file=>({file,title:file.name.replace(/\.html?$/i,'').trim(),state:'pending'}));$('library-status').textContent='';renderUploadBatch();};
    $('publish-form').onsubmit=async event=>{
-    event.preventDefault();const button=event.target.querySelector('button');button.disabled=true;
+    event.preventDefault();const form=event.target,button=form.querySelector('button'),input=$('template-file');button.disabled=true;input.disabled=true;
     try{
-     const file=$('template-file').files[0];
-     if(!file||file.size>6000000)throw new Error('Bitte wähle eine HTML-Datei mit höchstens 6 MB aus.');
-     const html=await file.text();
+     if(!uploadBatch.length)throw new Error('Bitte wähle mindestens eine HTML-Datei aus.');
+     const accessToken=await teacherToken();
      const {prepareEmbeddedHTML}=await import(new URL('embed.js?v='+(buildVersion||'1'),assets));
-     prepareEmbeddedHTML(html,{channel:'validation',role:'view',writable:false,settings:{},run:{}});
-     const item=await rpc('publish',{p_title:$('template-title').value.trim(),p_html:html},await teacherToken());
-     await loadLibrary();
-     event.target.reset();$('library-status').textContent='Vorlage hinzugefügt. Du kannst jetzt persönliche Zugänge dafür erstellen.';
+     for(const [index,item]of uploadBatch.entries()){
+      if(item.state==='saved')continue;
+      item.state='saving';delete item.error;renderUploadBatch();$('library-status').textContent='Datei '+(index+1)+' von '+uploadBatch.length+' wird hinzugefügt …';
+      try{
+       if(!/\.html?$/i.test(item.file.name))throw new Error('Bitte eine HTML-Datei auswählen.');
+       if(item.file.size>6000000)throw new Error('Die Datei darf höchstens 6 MB groß sein.');
+       if(!item.title||item.title.length>120)throw new Error('Der Dateiname muss ohne Endung zwischen 1 und 120 Zeichen lang sein.');
+       const html=await item.file.text();prepareEmbeddedHTML(html,{channel:'validation',role:'view',writable:false,settings:{},run:{}});
+       await rpc('publish',{p_title:item.title,p_html:html},accessToken);item.state='saved';
+      }catch(error){item.state='error';item.error=error.message||'Hinzufügen fehlgeschlagen.';}
+      renderUploadBatch();
+     }
+     const saved=uploadBatch.filter(item=>item.state==='saved').length,failed=uploadBatch.length-saved;
+     if(saved)await loadLibrary();
+     if(!failed){form.reset();$('library-status').textContent=saved===1?'Vorlage hinzugefügt.':saved+' Vorlagen hinzugefügt.';}
+     else $('library-status').textContent=saved+' von '+uploadBatch.length+' Vorlagen hinzugefügt. Bitte prüfe die markierten Dateien. Beim erneuten Versuch werden nur diese Dateien hinzugefügt.';
     }catch(error){$('library-status').textContent=error.message;}
-    finally{button.disabled=false;}
+    finally{button.disabled=false;input.disabled=false;}
    };
    await loadTrainings();
    try{await loadLibrary();}catch{$('library-status').textContent='Bitte als Lehrer anmelden und das Update für die Übungsbibliothek in Supabase ausführen.';}

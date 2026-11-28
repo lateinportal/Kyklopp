@@ -6,8 +6,8 @@
  <meta name="referrer" content="no-referrer">
  <title>Persönliches Lateintraining</title>
  <link rel="icon" type="image/x-icon" href="favicon.ico">
- <link rel="stylesheet" href="personal.css?v=6d54ac3bf10a">
- <script src="personal.js?v=6d54ac3bf10a" defer></script>
+ <link rel="stylesheet" href="personal.css?v=50aedc305cfe">
+ <script src="personal.js?v=50aedc305cfe" defer></script>
 </head>
 <body>
  <header class="training-header">
@@ -35,10 +35,9 @@
   <section id="library" hidden>
    <h2 id="library-heading">Übung hinzufügen</h2>
    <form id="publish-form">
-    <label for="template-title">Name der Vorlage</label>
-    <input id="template-title" maxlength="120" required>
-    <label for="template-file">HTML-Datei</label>
-    <input id="template-file" type="file" accept=".html,.htm,text/html" required>
+    <label for="template-file">HTML-Dateien</label>
+    <input id="template-file" type="file" accept=".html,.htm,text/html" multiple required>
+    <ul id="template-files" class="template-file-list" hidden></ul>
     <button type="submit">Übung hinzufügen</button>
    </form>
    <p id="library-status" role="status"></p>
