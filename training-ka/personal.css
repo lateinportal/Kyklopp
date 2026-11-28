@@ -55,3 +55,13 @@ body[data-training-role="student"] main{padding-top:0}
 .manager-actions button{display:inline-flex;align-items:center;gap:8px;min-height:48px;background:white;color:#086cc3;border-color:#c5d9ee;border-radius:10px;white-space:nowrap}
 .manager-actions svg{width:21px;height:21px;flex:none}
 @media(max-width:650px){.manager-list-header{display:block}.manager-actions{justify-content:flex-start;margin-top:16px}.manager-actions button{min-height:44px}}
+.catalog-filters{display:grid;grid-template-columns:minmax(180px,1.5fr) minmax(130px,1fr) minmax(130px,1fr);gap:10px;margin:16px 0}
+.catalog-filters input,.catalog-filters select{margin:0;font-size:14px;min-width:0}
+.catalog-search{display:flex;align-items:center;position:relative;margin:0;min-width:0}
+.catalog-search svg{position:absolute;left:12px;width:19px;height:19px;pointer-events:none;color:#526b80}
+.catalog-search input{padding-left:38px}
+button.catalog-edit{background:white;color:#216fbb;border-color:#b7cadd}
+.catalog-tags{font-size:13px;color:#526b80;margin:4px 0}
+.template-entry>.actions{flex-shrink:0;align-items:center}
+@media(max-width:700px){.catalog-filters{grid-template-columns:1fr 1fr}.catalog-search{grid-column:1/-1}.template-entry{align-items:flex-start;flex-direction:column;gap:9px}.template-entry>.actions{flex-wrap:wrap}.training-entry>.actions{flex-wrap:wrap}}
+@media(max-width:400px){.catalog-filters{grid-template-columns:1fr}.catalog-search{grid-column:1}}

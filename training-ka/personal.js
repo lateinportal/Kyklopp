@@ -10,7 +10,7 @@
  let managerDialog=null;
  const $=id=>document.getElementById(id)||managerDialog?.querySelector('#'+id);
  function openManagerForm(which,trigger){
-  if(token||!['create','library'].includes(which)||managerDialog)return false;
+  if(token||!['create','library','catalog'].includes(which)||managerDialog)return false;
   const formSection=$(which),home=formSection.parentNode,after=formSection.nextSibling;
   let host=document;
   try{if(parent!==window&&parent.location.origin===location.origin&&parent.document.getElementById('personal-training-panel'))host=parent.document;}catch{}
@@ -412,6 +412,47 @@
   })().finally(()=>teacherRefresh=null);
   return teacherRefresh;
  }
+ let trainingItems=[],libraryItems=[],catalogEditing=null;
+ const catalogText=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('de').trim();
+ function updateFilterOptions(kind,items){
+  for(const [field,label]of [['book','Schulbücher'],['student','Schüler']]){
+   const select=$(kind+'-'+field+'-filter'),previous=select.value,options=new Map();
+   for(const item of items){const value=String(item[field]||'').trim();if(value&&!options.has(catalogText(value)))options.set(catalogText(value),value);}
+   select.replaceChildren(new Option('Alle '+label,''),new Option(field==='book'?'Ohne Schulbuch':'Ohne Schüler','__none__'));
+   for(const [key,value]of [...options].sort((a,b)=>a[1].localeCompare(b[1],'de')))select.add(new Option(value,key));
+   select.value=[...select.options].some(option=>option.value===previous)?previous:'';
+  }
+ }
+ function filteredCatalog(kind,items){
+  const query=catalogText($(kind+'-search').value).split(/\s+/).filter(Boolean),book=$(kind+'-book-filter').value,student=$(kind+'-student-filter').value;
+  const matches=(value,filter)=>!filter||(filter==='__none__'?!catalogText(value):catalogText(value)===filter);
+  return items.filter(item=>matches(item.book,book)&&matches(item.student,student)&&query.every(term=>catalogText([item.title,item.templateTitle,item.book,item.student].filter(Boolean).join(' ')).includes(term)));
+ }
+ function updateCatalogSuggestions(){
+  for(const prefix of ['create','publish','catalog'])for(const field of ['book','student']){
+   const input=$(prefix+'-'+field);if(!input)continue;const id=input.id+'-options';let list=$(id);if(!list){list=input.ownerDocument.createElement('datalist');list.id=id;input.after(list);input.setAttribute('list',id);}
+   const values=new Set([...libraryItems,...trainingItems].map(item=>String(item[field]||'').trim()).filter(Boolean));
+   if(field==='book')for(const book of ['Prima.nova','Roma A'])values.add(book);
+   list.replaceChildren(...[...values].sort((a,b)=>a.localeCompare(b,'de')).map(value=>{const option=document.createElement('option');option.value=value;return option;}));
+  }
+ }
+ function catalogTags(item){const note=document.createElement('p');note.className='catalog-tags';note.textContent=[item.book?'Schulbuch: '+item.book:'',item.student?'Schüler: '+item.student:''].filter(Boolean).join(' · ');return note;}
+ function editCatalog(kind,item,trigger){catalogEditing={kind,id:item.id};$('catalog-heading').textContent=kind==='template'?'Angaben zur Übungsvorlage':'Angaben zur Übung';$('catalog-book').value=item.book||'';$('catalog-student').value=item.student||'';$('catalog-status').textContent='';updateCatalogSuggestions();openManagerForm('catalog',trigger);}
+ function chooseTemplate(id){const item=libraryItems.find(item=>item.id===id);$('create-book').value=item?.book||'';$('create-student').value=item?.student||'';}
+ function showTrainingListStatus(items){$('list-status').textContent=items.length?'':trainingItems.length?'Keine passenden Übungen gefunden.':'Es wurden noch keine persönlichen Übungen erstellt.';$('list-status').hidden=items.length>0;}
+ function renderTrainings(){
+  const items=filteredCatalog('training',trainingItems);$('training-list').replaceChildren();showTrainingListStatus(items);
+  for(const item of items){
+   const row=document.createElement('article');row.className='training-entry';row.dataset.trainingId=item.id;
+   const copy=document.createElement('div'),title=document.createElement('h3'),note=document.createElement('p'),button=document.createElement('button');title.textContent=item.title;
+   const lessons=(item.settings?.lessons||[]).join(', ');note.textContent=(item.templateTitle||'Lateintraining')+(lessons?' · Lektionen '+lessons:'')+' · '+(item.started?'Bearbeitung begonnen':'Noch nicht bearbeitet');
+   button.type='button';button.textContent='Öffnen';button.onclick=async()=>{if(openingTraining)return;openingTraining=true;button.disabled=true;try{const result=await rpc('open',{p_id:item.id},await teacherToken());location.href=linkBase+'#'+result.adminToken;}catch{openingTraining=false;status('Die Übung konnte nicht geöffnet werden. Bitte erneut versuchen.');button.disabled=false;}};
+   const edit=document.createElement('button');edit.type='button';edit.className='catalog-edit';edit.textContent='Angaben';edit.setAttribute('aria-label','Angaben zu Übung „'+item.title+'“ bearbeiten');edit.onclick=()=>editCatalog('training',item,edit);
+   const remove=document.createElement('button');remove.type='button';remove.className='danger delete-access';remove.textContent='×';remove.title='Übung löschen';remove.setAttribute('aria-label','Übung „'+item.title+'“ löschen');
+   remove.onclick=async()=>{if(!confirm('„'+item.title+'“ endgültig löschen? Alle zugehörigen persönlichen Links werden ungültig und der gespeicherte Bearbeitungsstand wird gelöscht.'))return;remove.disabled=true;button.disabled=true;try{await rpc('delete',{p_id:item.id},await teacherToken());await loadTrainings();}catch(error){const message=error.message.includes('function')?'Bitte zuerst das SQL-Update für persönliche Übungen in Supabase ausführen.':error.message;status(message);showNotice(message);remove.disabled=false;button.disabled=false;}};
+   const actions=document.createElement('div');actions.className='actions';actions.append(button,edit,remove);copy.append(title,note);if(item.book||item.student)copy.append(catalogTags(item));row.append(copy,actions);$('training-list').append(row);
+  }
+ }
  async function loadTrainings(){
   const request=++trainingListRequest;
   $('existing').hidden=false;
@@ -421,45 +462,10 @@
    const items=await rpc('list',{},access);
    if(request!==trainingListRequest||openingTraining)return;
    $('login-note').hidden=true;
-   $('list-status').textContent=items.length?'':'Es wurden noch keine persönlichen Übungen erstellt.';
-   $('list-status').hidden=items.length>0;
    const fingerprint=JSON.stringify(items);
-   if(fingerprint===trainingListFingerprint)return;
+   if(fingerprint===trainingListFingerprint){showTrainingListStatus(filteredCatalog('training',trainingItems));return;}
    trainingListFingerprint=fingerprint;
-   $('training-list').replaceChildren();
-   for(const item of items){
-    const row=document.createElement('article');row.className='training-entry';
-    const copy=document.createElement('div'),title=document.createElement('h3'),note=document.createElement('p'),button=document.createElement('button');
-    title.textContent=item.title;
-    const lessons=(item.settings.lessons||[]).join(', ');
-    note.textContent=(item.templateTitle||'Lateintraining')+(lessons?' · Lektionen '+lessons:'')+' · '+(item.started?'Bearbeitung begonnen':'Noch nicht bearbeitet');
-    button.type='button';button.textContent='Öffnen';
-    button.onclick=async()=>{
-     if(openingTraining)return;
-     openingTraining=true;button.disabled=true;
-     try{
-      const result=await rpc('open',{p_id:item.id},await teacherToken());
-      location.href=linkBase+'#'+result.adminToken;
-     }catch{openingTraining=false;status('Die Übung konnte nicht geöffnet werden. Bitte erneut versuchen.');button.disabled=false;}
-    };
-    const remove=document.createElement('button');
-    remove.type='button';remove.className='danger delete-access';remove.textContent='×';remove.title='Übung löschen';
-    remove.setAttribute('aria-label','Übung „'+item.title+'“ löschen');
-    remove.onclick=async()=>{
-     if(!confirm('„'+item.title+'“ endgültig löschen? Alle zugehörigen persönlichen Links werden ungültig und der gespeicherte Bearbeitungsstand wird gelöscht.'))return;
-     remove.disabled=true;button.disabled=true;
-     try{
-      await rpc('delete',{p_id:item.id},await teacherToken());
-      await loadTrainings();
-     }catch(error){
-      const message=error.message.includes('function')?'Bitte zuerst das SQL-Update für persönliche Übungen in Supabase ausführen.':error.message;
-      status(message);showNotice(message);
-      remove.disabled=false;button.disabled=false;
-     }
-    };
-    const actions=document.createElement('div');actions.className='actions';actions.append(button,remove);
-    copy.append(title,note);row.append(copy,actions);$('training-list').append(row);
-   }
+   trainingItems=items;updateFilterOptions('training',items);updateCatalogSuggestions();renderTrainings();
   }catch{
    if(request!==trainingListRequest||openingTraining)return;
    $('list-status').hidden=false;
@@ -484,46 +490,38 @@
   }
   selector.value=items.some(item=>item.id===selection)?selection:'';
   $('template-management').hidden=false;
-  $('template-list').replaceChildren();
-  const uploaded=items.filter(item=>item.kind==='html');
-  $('template-status').textContent=uploaded.length?'':'Noch keine eigenen Übungsvorlagen vorhanden.';
-  for(const item of uploaded){
-   const row=document.createElement('div'),title=document.createElement('strong'),remove=document.createElement('button');
-   row.className='template-entry';row.dataset.templateId=item.id;title.textContent=item.title;
-   const copy=document.createElement('div');copy.append(title);
-   const created=new Date(item.createdAt);
-   if(item.createdAt&&!Number.isNaN(created.valueOf())){
-    const note=document.createElement('small');note.textContent='Hinzugefügt: '+created.toLocaleString('de-DE',{dateStyle:'short',timeStyle:'medium'});copy.append(note);
-   }
-   remove.type='button';remove.className='danger delete-access';remove.textContent='×';remove.title='Übungsvorlage löschen';
-   remove.setAttribute('aria-label','Übungsvorlage „'+item.title+'“ löschen');
-   remove.onclick=async()=>{
-    if(deletingTemplate||!confirm('Übungsvorlage „'+item.title+'“ löschen? Sie steht danach nicht mehr für neue Links zur Auswahl. Bereits erstellte persönliche Übungen, Links und Bearbeitungsstände bleiben erhalten.'))return;
-    deletingTemplate=true;++libraryRequest;
-    $('template-list').querySelectorAll('button').forEach(button=>button.disabled=true);
-    try{
-     await rpc('delete_template',{p_id:item.id},await teacherToken());
-     deletingTemplate=false;await loadLibrary();
-     $('template-status').textContent='Übungsvorlage gelöscht. Bereits erstellte persönliche Übungen bleiben erhalten.';
-    }catch(error){
-     $('template-status').textContent=/function|PGRST202/.test(error.message)?'Bitte zuerst das SQL-Update „Übungsvorlagen löschen“ in Supabase ausführen.':error.message;
-    }finally{
-     deletingTemplate=false;$('template-list').querySelectorAll('button').forEach(button=>button.disabled=false);
-    }
+  libraryItems=items;updateFilterOptions('template',items.filter(item=>item.kind==='html'));updateCatalogSuggestions();renderTemplates();
+ }
+ function renderTemplates(){
+  const uploaded=libraryItems.filter(item=>item.kind==='html'),items=filteredCatalog('template',uploaded);$('template-list').replaceChildren();$('template-status').textContent=items.length?'':uploaded.length?'Keine passenden Übungsvorlagen gefunden.':'Noch keine eigenen Übungsvorlagen vorhanden.';
+  for(const item of items){
+   const row=document.createElement('div'),title=document.createElement('strong'),remove=document.createElement('button');row.className='template-entry';row.dataset.templateId=item.id;title.textContent=item.title;const copy=document.createElement('div');copy.append(title);
+   const created=new Date(item.createdAt);if(item.createdAt&&!Number.isNaN(created.valueOf())){const note=document.createElement('small');note.textContent='Hinzugefügt: '+created.toLocaleString('de-DE',{dateStyle:'short',timeStyle:'medium'});copy.append(note);}if(item.book||item.student)copy.append(catalogTags(item));
+   const create=document.createElement('button');create.type='button';create.textContent='Link erstellen';create.setAttribute('aria-label','Link für „'+item.title+'“ erstellen');create.onclick=()=>{$('training-template').value=item.id;chooseTemplate(item.id);openManagerForm('create',create);};
+   const edit=document.createElement('button');edit.type='button';edit.className='catalog-edit';edit.textContent='Angaben';edit.setAttribute('aria-label','Angaben zu Übungsvorlage „'+item.title+'“ bearbeiten');edit.onclick=()=>editCatalog('template',item,edit);
+   remove.type='button';remove.className='danger delete-access';remove.textContent='×';remove.title='Übungsvorlage löschen';remove.setAttribute('aria-label','Übungsvorlage „'+item.title+'“ löschen');
+   remove.onclick=async()=>{if(deletingTemplate||!confirm('Übungsvorlage „'+item.title+'“ löschen? Sie steht danach nicht mehr für neue Links zur Auswahl. Bereits erstellte persönliche Übungen, Links und Bearbeitungsstände bleiben erhalten.'))return;deletingTemplate=true;++libraryRequest;$('template-list').querySelectorAll('button').forEach(button=>button.disabled=true);
+    try{await rpc('delete_template',{p_id:item.id},await teacherToken());deletingTemplate=false;await loadLibrary();$('template-status').textContent='Übungsvorlage gelöscht. Bereits erstellte persönliche Übungen bleiben erhalten.';}catch(error){$('template-status').textContent=/function|PGRST202/.test(error.message)?'Bitte zuerst das SQL-Update „Übungsvorlagen löschen“ in Supabase ausführen.':error.message;}finally{deletingTemplate=false;$('template-list').querySelectorAll('button').forEach(button=>button.disabled=false);}
    };
-   row.append(copy,remove);$('template-list').append(row);
+   const actions=document.createElement('div');actions.className='actions';actions.append(create,edit,remove);row.append(copy,actions);$('template-list').append(row);
   }
  }
+
  async function boot(){
   if(!token){
    $('title').textContent='Persönliche Übungen';
    $('manager-actions').hidden=false;document.querySelector('.training-header').classList.add('manager-list-header');status('Übungsvorlagen und persönliche Zugänge');
    document.querySelectorAll('[data-manager-form]').forEach(button=>button.onclick=()=>openManagerForm(button.dataset.managerForm,button));
+   for(const kind of ['template','training'])for(const field of ['search','book-filter','student-filter'])$(kind+'-'+field).addEventListener(field==='search'?'input':'change',()=>kind==='template'?renderTemplates():renderTrainings());
+   $('training-template').onchange=()=>chooseTemplate($('training-template').value);
+   $('catalog-form').onsubmit=async event=>{event.preventDefault();const button=event.target.querySelector('button'),dialog=managerDialog;button.disabled=true;try{if(!catalogEditing)throw Error('Bitte wähle eine Übung aus.');await rpc('catalog',{p_kind:catalogEditing.kind,p_id:catalogEditing.id,p_book:$('catalog-book').value.trim(),p_student:$('catalog-student').value.trim()},await teacherToken());await Promise.all([loadLibrary(),loadTrainings()]);if(dialog?.open)dialog.close();}catch(error){$('catalog-status').textContent=/function|PGRST202/.test(error.message)?'Bitte zuerst das Kategorien-Update einspielen.':error.message;}finally{button.disabled=false;}};
    $('create-form').onsubmit=async event=>{
     event.preventDefault();const button=event.target.querySelector('button');button.disabled=true;
     try{
      const accessToken=await teacherToken();
-     const links=await rpc('create_for_template',{p_title:$('training-title').value.trim(),p_template:$('training-template').value},accessToken);
+     const chosen=libraryItems.find(item=>item.id===$('training-template').value),book=$('create-book').value.trim(),student=$('create-student').value.trim();
+     const withCatalog=Boolean(book||student||chosen?.book||chosen?.student);
+     const links=await rpc(withCatalog?'create_catalog':'create_for_template',{p_title:$('training-title').value.trim(),p_template:$('training-template').value,...(withCatalog?{p_book:book,p_student:student}:{})},accessToken);
      managerDialog?.close();
      location.href=linkBase+'#'+links.adminToken;
     }catch(error){
@@ -538,7 +536,7 @@
    }
    $('template-file').onchange=()=>{uploadBatch=[...$('template-file').files].map(file=>({file,title:file.name.replace(/\.html?$/i,'').trim(),state:'pending'}));$('library-status').textContent='';renderUploadBatch();};
    $('publish-form').onsubmit=async event=>{
-    event.preventDefault();const form=event.target,button=form.querySelector('button'),input=$('template-file');button.disabled=true;input.disabled=true;
+    event.preventDefault();const form=event.target,button=form.querySelector('button'),input=$('template-file'),book=$('publish-book').value.trim(),student=$('publish-student').value.trim();button.disabled=true;for(const field of form.querySelectorAll('input'))field.disabled=true;
     try{
      if(!uploadBatch.length)throw new Error('Bitte wähle mindestens eine HTML-Datei aus.');
      const accessToken=await teacherToken();
@@ -551,7 +549,7 @@
        if(item.file.size>6000000)throw new Error('Die Datei darf höchstens 6 MB groß sein.');
        if(!item.title||item.title.length>120)throw new Error('Der Dateiname muss ohne Endung zwischen 1 und 120 Zeichen lang sein.');
        const html=await item.file.text();prepareEmbeddedHTML(html,{channel:'validation',role:'view',writable:false,settings:{},run:{}});
-       await rpc('publish',{p_title:item.title,p_html:html},accessToken);item.state='saved';
+       await rpc(book||student?'publish_catalog':'publish',{p_title:item.title,p_html:html,...(book||student?{p_book:book,p_student:student}:{})},accessToken);item.state='saved';
       }catch(error){item.state='error';item.error=error.message||'Hinzufügen fehlgeschlagen.';}
       renderUploadBatch();
      }
@@ -560,7 +558,7 @@
      if(!failed){form.reset();$('library-status').textContent=saved===1?'Vorlage hinzugefügt.':saved+' Vorlagen hinzugefügt.';}
      else $('library-status').textContent=saved+' von '+uploadBatch.length+' Vorlagen hinzugefügt. Bitte prüfe die markierten Dateien. Beim erneuten Versuch werden nur diese Dateien hinzugefügt.';
     }catch(error){$('library-status').textContent=error.message;}
-    finally{button.disabled=false;input.disabled=false;}
+    finally{button.disabled=false;for(const field of form.querySelectorAll('input'))field.disabled=false;}
    };
    await loadTrainings();
    try{await loadLibrary();}catch{$('library-status').textContent='Bitte als Lehrer anmelden und das Update für die Übungsbibliothek in Supabase ausführen.';}

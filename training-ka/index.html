@@ -6,8 +6,8 @@
  <meta name="referrer" content="no-referrer">
  <title>Persönliches Lateintraining</title>
  <link rel="icon" type="image/x-icon" href="favicon.ico">
- <link rel="stylesheet" href="personal.css?v=50aedc305cfe">
- <script src="personal.js?v=50aedc305cfe" defer></script>
+ <link rel="stylesheet" href="personal.css?v=fa08b42d8ac5">
+ <script src="personal.js?v=fa08b42d8ac5" defer></script>
 </head>
 <body>
  <header class="training-header">
@@ -28,6 +28,10 @@
     <select id="training-template" required></select>
     <label for="training-title">Titel</label>
     <input id="training-title" maxlength="120" required>
+    <label for="create-book">Schulbuch (optional)</label>
+    <input id="create-book" maxlength="120" autocomplete="off">
+    <label for="create-student">Schüler (optional)</label>
+    <input id="create-student" maxlength="120" autocomplete="off">
     <button type="submit">Link erstellen</button>
    </form>
    <p id="login-note" hidden>Melde dich zuerst in der <a href="../assignments/lehrer.html" target="_blank" rel="noopener">Lehrerverwaltung</a> an. Kehre danach hierher zurück.</p>
@@ -38,18 +42,43 @@
     <label for="template-file">HTML-Dateien</label>
     <input id="template-file" type="file" accept=".html,.htm,text/html" multiple required>
     <ul id="template-files" class="template-file-list" hidden></ul>
+    <label for="publish-book">Schulbuch (optional)</label>
+    <input id="publish-book" maxlength="120" autocomplete="off">
+    <label for="publish-student">Schüler (optional)</label>
+    <input id="publish-student" maxlength="120" autocomplete="off">
     <button type="submit">Übung hinzufügen</button>
    </form>
    <p id="library-status" role="status"></p>
   </section>
+  <section id="catalog" hidden>
+   <h2 id="catalog-heading">Angaben bearbeiten</h2>
+   <form id="catalog-form">
+    <label for="catalog-book">Schulbuch (optional)</label>
+    <input id="catalog-book" maxlength="120" autocomplete="off">
+    <label for="catalog-student">Schüler (optional)</label>
+    <input id="catalog-student" maxlength="120" autocomplete="off">
+    <button type="submit">Speichern</button>
+   </form>
+   <p id="catalog-status" role="status"></p>
+  </section>
   </div>
   <details id="template-management" hidden>
    <summary>Übungsvorlagen verwalten</summary>
+   <div class="catalog-filters" aria-label="Übungsvorlagen filtern">
+    <label class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="template-search" placeholder="Suchen …" aria-label="Übungsvorlagen suchen"></label>
+    <select id="template-book-filter" aria-label="Übungsvorlagen: Schulbuch"><option value="">Alle Schulbücher</option></select>
+    <select id="template-student-filter" aria-label="Übungsvorlagen: Schüler"><option value="">Alle Schüler</option></select>
+   </div>
    <p id="template-status" role="status" aria-live="polite"></p>
    <div id="template-list"></div>
   </details>
   <section id="existing" hidden>
    <h2>Übungen</h2>
+   <div class="catalog-filters" aria-label="Übungen filtern">
+    <label class="catalog-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="training-search" placeholder="Suchen …" aria-label="Übungen suchen"></label>
+    <select id="training-book-filter" aria-label="Übungen: Schulbuch"><option value="">Alle Schulbücher</option></select>
+    <select id="training-student-filter" aria-label="Übungen: Schüler"><option value="">Alle Schüler</option></select>
+   </div>
    <p id="list-status" role="status"></p>
    <div id="training-list"></div>
   </section>

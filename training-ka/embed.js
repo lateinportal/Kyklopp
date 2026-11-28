@@ -1,6 +1,6 @@
-import {improveWorksheetResults} from './results.js?v=50aedc305cfe';
-import {installWorksheetToolDock,installWorksheetTouchActions} from './dock.js?v=50aedc305cfe';
-import {improveFreiarbeitVariants,improveFreiarbeitCorrectionStyle} from './freiarbeit-variants.js?v=50aedc305cfe';
+import {improveWorksheetResults} from './results.js?v=fa08b42d8ac5';
+import {installWorksheetToolDock,installWorksheetTouchActions} from './dock.js?v=fa08b42d8ac5';
+import {improveFreiarbeitVariants,improveFreiarbeitCorrectionStyle} from './freiarbeit-variants.js?v=fa08b42d8ac5';
 export function installTabletKeyboardNavigation(){
  const tablet=/iPad/i.test(navigator.userAgent)||(/Macintosh|MacIntel/i.test(navigator.userAgent+' '+navigator.platform)&&navigator.maxTouchPoints>0);
  if(!tablet)return;
