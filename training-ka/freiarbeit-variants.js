@@ -1,4 +1,4 @@
-import {kykloppPCVariants} from './pc-variants.js?v=fa08b42d8ac5';
+import {kykloppPCVariants} from './pc-variants.js?v=a1e7e27dee6b';
 export function kykloppSyntaxIssues(actual,expected,text){
  const issues=[],add=(start,end,hint)=>issues.push({code:'Sb',side:'left',weight:.5,start,end,actual:text.slice(start,end),expected:'',hint});
  if(/^(wo|wer|was|wann|warum|wie|wohin|woher|weshalb|wieso)$/.test(expected[0]?.key)){
@@ -102,6 +102,6 @@ export function improveFreiarbeitCorrectionStyle(source){
  return source+`\n.fa-correction-symbol.fa-correction-nest{min-width:30px;min-height:21px;padding:0 5px 3px;text-align:center;box-sizing:border-box;border:1.5px solid currentColor;border-top:0;border-radius:0 0 8px 8px}
 .fa-error-advisory{text-decoration:none}
 .fa-error-syntax{text-decoration-line:underline;text-decoration-style:wavy}
-.fa-correction-symbol.fa-correction-advisory{color:#65768a}
+.fa-correction-symbol.fa-correction-advisory{color:#fff}
 `;
 }
