@@ -282,6 +282,7 @@ export const translationAssessmentCSS=`
 .assessment-teacher .teacher-strike-toggle input{width:auto;min-width:0;height:auto;min-height:0;margin:0;padding:0;accent-color:#c02630}
 #card .fa-translation.fa-ordering textarea{line-height:2.2;padding-top:max(16px,1em)}
 .fa-ordered-phrase{position:static}
+.fa-inline-correction.fa-ordered-phrase:not(.fa-teacher-strike){text-decoration-line:none}
 .fa-order-number{position:absolute;top:0;left:0;transform:translateX(-50%);z-index:2;min-width:15px;height:15px;padding:0 2px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border:1.3px solid #c02630;border-radius:50%;background:#fff;color:#c02630;font:10px/1 Arial,sans-serif;text-decoration:none}
 .fa-order-bracket{position:absolute;z-index:1;box-sizing:border-box;height:6px;border:1px solid #c02630;border-bottom:0;background:transparent;pointer-events:none}
 .fa-correction-dim .fa-order-bracket{border-color:#aeb4bc}
