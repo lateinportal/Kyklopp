@@ -54,7 +54,7 @@
    return;
   }
   if(data){
-   if(!['aci','bank'].includes(data.kind)||typeof data.html!=='string'||typeof data.css!=='string'||data.html.length+data.css.length>200000||!['left','top','width','height'].every(key=>Number.isFinite(data[key])))return;
+   if(!['aci','bank','macrons'].includes(data.kind)||typeof data.html!=='string'||typeof data.css!=='string'||data.html.length+data.css.length>200000||!['left','top','width','height'].every(key=>Number.isFinite(data[key])))return;
    data={...data,...Object.fromEntries(['left','top','width','height'].map(key=>[key,Math.max(0,Math.min(100000,data[key]))]))};
   }
   toolData=data;

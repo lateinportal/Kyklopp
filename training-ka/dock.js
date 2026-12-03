@@ -39,7 +39,9 @@ export function createWorksheetDock(owner,source,onAction){
   box.style.top=offset.y+root.scrollY+top+'px';
   box.style.width=Math.min(data.width,source.clientWidth-left)+'px';box.style.height=Math.min(data.height,source.clientHeight-top)+'px';
   const height=root.visualViewport?.height||root.innerHeight;
-  frame.style.bottom=(data.kind==='aci'?12:Math.max(12,Math.min(56,height*.06)))+'px';
+  if(data.kind==='macrons'){
+   box.style.justifyContent='flex-start';frame.style.bottom='auto';frame.style.top='max(8px,calc((100dvh - '+frame.style.height+') / 2))';frame.style.maxHeight='calc(100dvh - 16px)';
+  }else{box.style.justifyContent='flex-end';frame.style.top='auto';frame.style.maxHeight='none';frame.style.bottom=(data.kind==='aci'?12:Math.max(12,Math.min(56,height*.06)))+'px';}
   sendBounds();
  }
  function update(next){
@@ -50,7 +52,9 @@ export function createWorksheetDock(owner,source,onAction){
   if(content!==lastContent){lastContent=content;frame.contentWindow.postMessage({channel,type:'render',html:next.html,css:next.css},'*');}
  }
  function sendBounds(){
-  if(!data||data.kind!=='bank')return;
+  if(!data)return;
+  if(data.kind==='macrons'){const offset=frameOffset();onAction({type:'viewport',rect:{left:-offset.x,right:root.innerWidth-offset.x,top:-offset.y,bottom:(root.visualViewport?.height||root.innerHeight)-offset.y}});return;}
+  if(data.kind!=='bank')return;
   const offset=frameOffset(),rect=frame.getBoundingClientRect();
   onAction({type:'bounds',rect:{left:rect.left-offset.x,right:rect.right-offset.x,top:rect.top-offset.y,bottom:rect.bottom-offset.y}});
  }
@@ -60,7 +64,7 @@ export function createWorksheetDock(owner,source,onAction){
   if(action.type==='cancel-drag'){clearDragGhost();onAction({type:'hover-clear'});return;}
   if(action.type==='ready'){ready=true;update(data);return;}
   if(action.type==='height'&&Number.isFinite(action.height)){
-   frame.style.height=Math.max(1,Math.min(2000,action.height))+'px';sendBounds();return;
+   frame.style.height=Math.max(1,Math.min(2000,action.height))+'px';if(data?.kind==='macrons')position();else sendBounds();return;
   }
   if(!data||!['click','drop','drag'].includes(action.type))return;
   const offset=frameOffset(),rect=frame.getBoundingClientRect();
@@ -111,6 +115,7 @@ function renderDock(channel){
  new ResizeObserver(()=>send({type:'height',height:Math.ceil(tools.getBoundingClientRect().height)})).observe(tools);
  let drag=null,suppressClick=false;
  tools.addEventListener('pointerdown',event=>{
+  if(event.target.closest('[data-macron],[data-macron-case]')){event.preventDefault();return;}
   const button=event.target.closest('[data-board-token]');
   if(!button||button.disabled||event.button!==0)return;
   drag={token:Number(button.dataset.boardToken),text:button.textContent,x:event.clientX,y:event.clientY,moved:false};
@@ -131,7 +136,7 @@ function renderDock(channel){
  tools.addEventListener('click',event=>{
   if(suppressClick){suppressClick=false;return;}
   const button=event.target.closest('button');if(!button||button.disabled)return;
-  send({type:'click',marker:button.dataset.marker,token:button.dataset.boardToken,home:button.dataset.homeIndex,x:0,y:0});
+  send({type:'click',marker:button.dataset.marker,token:button.dataset.boardToken,home:button.dataset.homeIndex,macron:button.dataset.macron,macronCase:button.hasAttribute('data-macron-case'),x:0,y:0});
  });
  send({type:'ready'});
 }
