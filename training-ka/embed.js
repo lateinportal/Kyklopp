@@ -1,6 +1,7 @@
-import {improveWorksheetResults} from './results.js?v=a1e7e27dee6b';
-import {installWorksheetToolDock,installWorksheetTouchActions} from './dock.js?v=a1e7e27dee6b';
-import {improveFreiarbeitVariants,improveFreiarbeitCorrectionStyle} from './freiarbeit-variants.js?v=a1e7e27dee6b';
+import {improveWorksheetResults} from './results.js?v=26c89dcdd856';
+import {installWorksheetToolDock,installWorksheetTouchActions} from './dock.js?v=26c89dcdd856';
+import {improveFreiarbeitVariants,improveFreiarbeitCorrectionStyle} from './freiarbeit-variants.js?v=26c89dcdd856';
+import {upgradeTranslationTeacher,translationAssessmentCSS} from './translation-assessment-runtime.js?v=26c89dcdd856';
 export function installTabletKeyboardNavigation(){
  const tablet=/iPad/i.test(navigator.userAgent)||(/Macintosh|MacIntel/i.test(navigator.userAgent+' '+navigator.platform)&&navigator.maxTouchPoints>0);
  if(!tablet)return;
@@ -219,12 +220,13 @@ export function prepareEmbeddedHTML(html,config){
  doc.head.insertBefore(bootstrap,meta.nextSibling);
  for(const link of doc.querySelectorAll('a'))link.rel='noopener noreferrer';
  if(originalScripts.some(script=>script.textContent.includes('function settingsSnapshot(){')&&script.textContent.includes('const exerciseStorageKey='))){
-  for(const script of originalScripts)script.textContent=improveFreiarbeitVariants(improveWorksheetFeedback(script.textContent,new URL('../vokabelbilder/grammatik-ergebnisse/',import.meta.url).href));
+  for(const script of originalScripts)script.textContent=upgradeTranslationTeacher(improveFreiarbeitVariants(improveWorksheetFeedback(script.textContent,new URL('../vokabelbilder/grammatik-ergebnisse/',import.meta.url).href)));
   for(const style of doc.querySelectorAll('style'))style.textContent=improveFreiarbeitCorrectionStyle(improveWorksheetFeedback(style.textContent));
   doc.documentElement.dataset.kykloppWorksheet='';
   const layout=doc.createElement('style');
   layout.textContent='html[data-kyklopp-worksheet] body>main{padding-left:0;padding-right:0;max-width:none;margin-left:0;margin-right:0}';
   doc.head.append(layout);
+  if(originalScripts.some(script=>script.textContent.includes('const translationAssessmentProfiles='))){const teacherStyle=doc.createElement('style');teacherStyle.dataset.translationTeacher='';teacherStyle.textContent=translationAssessmentCSS;doc.head.append(teacherStyle);}
   const adapter=doc.createElement('script');adapter.textContent=installWorksheetTouchActions.toString()+'\n'+installWorksheetToolDock.toString()+'\n'+applyWorksheetRun.toString()+'\n('+legacySettings.toString()+')();';doc.body.append(adapter);
  }
  return '<!doctype html>\n'+doc.documentElement.outerHTML;
