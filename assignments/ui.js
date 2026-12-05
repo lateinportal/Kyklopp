@@ -992,7 +992,7 @@ function managementRewardCard(purchase){
  (pending?'<button class="btn" data-request="'+esc(purchase.id)+'">Anfrage prüfen</button>':'')+'</article>';
 }
 function studentManagementPage(p){
- const bookPicker='<div class="management-book"><label for="student-book">Schulbuch</label><select id="student-book" data-student-book="'+esc(p.id)+'">'+Object.entries({'roma-a':'Roma A','prima-nova':'Prima.nova'}).map(([id,title])=>'<option value="'+id+'" '+(id===(p.bookId||'roma-a')?'selected':'')+'>'+title+'</option>').join('')+'</select></div>';
+ const bookPicker='<div class="management-book"><label for="student-book">Schulbuch</label><select id="student-book" data-student-book="'+esc(p.id)+'">'+Object.entries({'roma-a':'Roma A','prima-nova':'Prima.nova','familia-romana':'Familia Romana'}).map(([id,title])=>'<option value="'+id+'" '+(id===(p.bookId||'roma-a')?'selected':'')+'>'+title+'</option>').join('')+'</select></div>';
  const tasks=myTasks(p.id),purchases=state.purchases.filter(item=>item.profile===p.id);
  const tabs=[['tasks','Aufgaben'],['submissions','Abgaben'],['done','Abgeschlossen'],['denare','Denarverwaltung'],['requests','Belohnungsanfragen'],['redemptions','Einlösungen']];
  const counts={submissions:tasks.filter(task=>task.status==='submitted').length,requests:purchases.filter(item=>item.status==='pending').length};

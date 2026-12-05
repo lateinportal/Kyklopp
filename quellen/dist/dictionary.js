@@ -33,4 +33,5 @@ return {search,describe,analyses,normalize,formsFor:c=>data.byCard[c.id]||[],cou
 }
 root.RomaDictionary=createDictionary(root.CARDS,root.ROMA_FORMS);
 if(root.PRIMA_NOVA&&root.PRIMA_NOVA_FORMS)root.PrimaNovaDictionary=createDictionary(root.PRIMA_NOVA.cards,root.PRIMA_NOVA_FORMS);
+if(root.FAMILIA_ROMANA&&root.FAMILIA_ROMANA_FORMS)root.FamiliaRomanaDictionary=createDictionary(root.FAMILIA_ROMANA.cards,root.FAMILIA_ROMANA_FORMS);
 })(typeof window!=='undefined'?window:globalThis);

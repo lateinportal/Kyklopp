@@ -432,7 +432,7 @@
   for(const prefix of ['create','publish','catalog'])for(const field of ['book','student']){
    const input=$(prefix+'-'+field);if(!input)continue;const id=input.id+'-options';let list=$(id);if(!list){list=input.ownerDocument.createElement('datalist');list.id=id;input.after(list);input.setAttribute('list',id);}
    const values=new Set([...libraryItems,...trainingItems].map(item=>String(item[field]||'').trim()).filter(Boolean));
-   if(field==='book')for(const book of ['Prima.nova','Roma A'])values.add(book);
+   if(field==='book')for(const book of ['Prima.nova','Roma A','Familia Romana'])values.add(book);
    list.replaceChildren(...[...values].sort((a,b)=>a.localeCompare(b,'de')).map(value=>{const option=document.createElement('option');option.value=value;return option;}));
   }
  }
