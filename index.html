@@ -926,6 +926,28 @@ function verbFormPool(c,level){
  return tasks.map(t=>{const translations=verbFormTranslations(c,t.formSpec);return {...t,title:'Bilde die Verbform und übersetze sie.',fields:[...t.fields,{label:'Übersetzung der Form (eine Bedeutung genügt)',answers:translations,translation:true}],answer:t.answer+' · '+translations[0]}}).filter(t=>t.fields[1].answers.length);
 }
 function testVerbTask(c,level){const pool=verbFormPool(c,level);if(!pool.length)return null;const rounds=state.testPractice?.words?.[c.id]?.rounds||0,day=Math.floor(Date.now()/86400000),seed=Number(c.id.replace(/\D/g,''))||0;return pool[(day+seed+rounds)%pool.length]}
+function familiaLatinEntryTask(c){
+ const clean=text=>String(text||'').replace(/\([^)]*\)|\[[^\]]*\]|<[^>]*>/g,match=>/^[\[(<][\p{L}\s]+[\])>]$/u.test(match)?match.slice(1,-1):'').split(';')[0].trim();
+ const grammar=clean(c.grammar),parts=grammar.split(',').map(clean),head=clean(c.latin.replace(/\([^)]*\)/g,''));
+ let entries=[head],label='Lateinische Grundform';
+ const prep=/\bprp\s*\+\s*(abl|acc)(?:\s*\/\s*(abl|acc))?/i.exec(c.grammar);
+ const verb=parts.length>=2&&/(?:ō|or|sum|it)$/.test(parts[0]);
+ const adjective=parts.length===2&&/\S+(?:a|ae|is|eque)$/.test(parts[0])&&/^\S+(?:um|ud|a|e|aque)$/.test(parts[1]);
+ if(prep){entries.push('prp +'+prep[1]+(prep[2]?'/'+prep[2]:''));label='Präposition, prp +Kasus';}
+ else if(c.pos==='Verb'||verb){entries.push(...(c.stems||parts).map(clean).filter(x=>x&&!/^[–—-]$/.test(x)));label='Infinitiv, Stammformen';}
+ else if(adjective||c.pos==='Adjektiv'&&c.forms?.length===2){entries.push(...(adjective?parts:c.forms).map(clean));label='Maskulinum, Femininum, Neutrum';}
+ else if((/is$/.test(head)&&/^\S+e$/.test(parts[0]))||(/or$/.test(head)&&/^\S+ius\b/.test(parts[0]))){entries.push(head,parts[0].split(' ')[0]);label='Maskulinum, Femininum, Neutrum';}
+ else if(c.pos!=='Substantiv'&&/^\S+(?:is|is \(Gen\.\))$/.test(grammar)){entries.push(head,head);label='Maskulinum, Femininum, Neutrum';}
+ else if(c.pos==='Substantiv'&&c.gen&&c.gender){entries.push(clean(c.gen),c.gender);label='Nominativ, Genitiv, Genus';}
+ const alternatives=entries.map(entry=>{const values=entry.split('/');if(values.length===2&&values[1]==='um')values[1]=values[0].replace(/us$/,'um');return values.length>1&&!/prp/.test(entry)?[entry,...values]:[entry]});
+ return {id:'latin-entry',kind:'input',prompt:c.de,title:'Schreibe den lateinischen Eintrag in eine Zeile.',fields:[{label,answers:[entries.join(', ')],entryParts:alternatives}],answer:entries.join(', ')};
+}
+function normalizeLatinEntry(value){return E.normalize(value).replace(/\b(?:akkusativ|akk|accusativus)\b/g,'acc').replace(/\b(?:ablativ|ablativus)\b/g,'abl').replace(/\b(?:maskulinum|maskulin|masculinum)\b/g,'m').replace(/\b(?:femininum|feminin)\b/g,'f').replace(/\b(?:neutrum)\b/g,'n').replace(/[^\p{L}\p{N}]+/gu,' ').trim();}
+function matchesLatinEntry(value,parts){
+ const input=normalizeLatinEntry(value);
+ const match=(rest,index)=>index===parts.length?!rest:parts[index].some(part=>{const expected=normalizeLatinEntry(part);return rest===expected?index===parts.length-1:rest.startsWith(expected+' ')&&match(rest.slice(expected.length+1),index+1)});
+ return match(input,0);
+}
 function freeTaskTypes(c,level,goal){
  const taskLevel=goal==='dictionary'?(c.book==='prima-nova'?state.level:c.lesson):level;
  let tasks=E.tasks(c,taskLevel);
@@ -933,7 +955,7 @@ function freeTaskTypes(c,level,goal){
  if(goal==='test'){
   if(c.book==='familia-romana'){
    const reverse=(testDraft||state.testPlan)?.direction==='de-la';
-   return trainingTaskTypes(c,level).map(t=>reverse&&t.id==='translation'?{...t,id:'latin-translation',prompt:c.de,title:'Schreibe die lateinische Übersetzung.',fields:[{label:'Lateinische Grundform',answers:[c.latin]}],answer:c.latin}:t);
+   return reverse?[familiaLatinEntryTask(c)]:trainingTaskTypes(c,level);
   }
   tasks=tasks.filter(t=>!['class','missing'].includes(t.id));
   if(c.book!=='prima-nova'&&c.pos==='Verb'&&c.stems?.length){const indexes=[0,...(level>=8&&c.stems[1]?[1]:[]),...(level>=14&&c.stems[2]?[2]:[])];tasks=tasks.map(t=>t.id==='forms'?{...t,fields:indexes.map(i=>({label:['1. Sg. Präsens','1. Sg. Perfekt','PPP / Supinum'][i],answers:[c.stems[i]]})),answer:indexes.map(i=>c.stems[i]).join(' · ')}:t)}
@@ -2403,8 +2425,8 @@ function orderGrammarForms(queue){
 }
 function orderTrainingQueue(queue){
  const choices=E.mixQueue(queue.filter(item=>item.t.id==='choice'));
- const grammar=orderGrammarForms(queue.filter(item=>item.t.id!=='choice'&&!['translation','latin-translation'].includes(item.t.id)));
- const translations=E.mixQueue(queue.filter(item=>['translation','latin-translation'].includes(item.t.id)));
+ const grammar=orderGrammarForms(queue.filter(item=>item.t.id!=='choice'&&!['translation','latin-entry'].includes(item.t.id)));
+ const translations=E.mixQueue(queue.filter(item=>['translation','latin-entry'].includes(item.t.id)));
  const lastWord=(grammar.at(-1)||choices.at(-1))?.c.id;
  if(translations[0]?.c.id===lastWord){
   const other=translations.findIndex(item=>item.c.id!==lastWord);
@@ -2481,6 +2503,7 @@ function wordLearningDetails(card){
 }
 
 function matchesExerciseField(task,field,value){
+ if(field.entryParts)return matchesLatinEntry(value,field.entryParts);
  if(session?.dictionaryRound&&task.id==='translation')return E.matchesAllMeanings(value,session.queue[session.index].c);
  return (task.id==='translation'||field.translation?E.matchesTranslation:E.matches)(value,field.answers);
 }
@@ -2750,7 +2773,7 @@ function examTileCopy(){let s=examStats(),cards=examTrainingSelection()||[],newC
 
 let testDraft=null;
 let testExpiryTimer;
-function testProgress(){state.testPractice??={words:{},daily:{}};const data=state.bookId==='familia-romana'&&(testDraft||state.testPlan)?.direction==='de-la'?(state.testPractice.reverse??={words:{},daily:{}}):state.testPractice;data.words??={};data.daily??={};return data}
+function testProgress(){state.testPractice??={words:{},daily:{}};const data=state.bookId==='familia-romana'&&(testDraft||state.testPlan)?.direction==='de-la'?(state.testPractice.reverseEntries??={words:{},daily:{}}):state.testPractice;data.words??={};data.daily??={};return data}
 function testBaseCards(plan){return CARDS.filter(c=>c.packs.some(p=>plan.lessons.includes(p.lesson)&&p.number<=Number(plan.packs?.[p.lesson]||lastPack(p.lesson))))}
 function testCards(plan=testDraft||state.testPlan){if(!plan)return [];const base=new Set(testBaseCards(plan).map(c=>c.id)),added=new Set(plan.include||[]),removed=new Set(plan.exclude||[]);return CARDS.filter(c=>!removed.has(c.id)&&(base.has(c.id)||added.has(c.id)))}
 function testRoundPlan(extra=false,now=Date.now()){
@@ -2812,12 +2835,12 @@ function renderTestPlan(){
  <section class="exam-step"><h2><span class="step-number">2</span> Welche Lektionen kommen im Test dran?</h2><div class="lesson-list">${lessons.map(l=>`<button type="button" class="lesson-chip ${testDraft.lessons.includes(l)?'selected':''}" data-exam-lesson="${l}" aria-pressed="${testDraft.lessons.includes(l)}" aria-label="Lektion ${l}">${l}</button>`).join('')}</div>
  <div class="exam-packs" ${currentBook().hasPacks?"":"hidden"}>${[...testDraft.lessons].sort((a,b)=>a-b).map(l=>`<div class="exam-pack-field"><label for="exam-pack-${l}">Bis zu welchem Päckchen in Lektion ${l}?</label><div class="exam-pack-select"><select id="exam-pack-${l}" data-exam-pack="${l}" aria-label="Päckchen für Lektion ${l}"><option value="all" ${testDraft.packs[l]==null?'selected':''}>Alle Päckchen</option>${lessonPacks(l).map(x=>`<option value="${x.number}" ${Number(testDraft.packs[l])===x.number?'selected':''}>${x.number===1?'Nur Päckchen '+esc(x.label):'Päckchen '+esc(lessonPacks(l)[0].label)+' bis '+esc(x.label)}</option>`).join('')}</select><button type="button" class="pack-help-button" data-test-pack-help aria-label="Was ist ein Päckchen? Wo finde ich die Nummer?" aria-haspopup="dialog">?</button></div></div>`).join('')}</div>
  </section>
-${state.bookId==='familia-romana'?`<section class="exam-step"><h2>Übersetzungsrichtung</h2><label for="test-direction">Wie möchtest du übersetzen?</label><select id="test-direction"><option value="la-de" ${testDraft.direction!=='de-la'?'selected':''}>Latein → Deutsch</option><option value="de-la" ${testDraft.direction==='de-la'?'selected':''}>Deutsch → Latein</option></select><p class="note">Genitiv und Genus, Adjektivformen und Stammformen werden zusätzlich geübt. Dein Fortschritt wird für jede Richtung getrennt gespeichert.</p></section>`:''}
+${state.bookId==='familia-romana'?`<section class="exam-step"><h2>Übersetzungsrichtung</h2><label for="test-direction">Wie möchtest du übersetzen?</label><select id="test-direction"><option value="la-de" ${testDraft.direction!=='de-la'?'selected':''}>Latein → Deutsch</option><option value="de-la" ${testDraft.direction==='de-la'?'selected':''}>Deutsch → Latein</option></select><p class="note">${testDraft.direction==='de-la'?'Grundform und zugehörige Formen werden gemeinsam in einer einzigen Zeile eingegeben.':'Genitiv und Genus, Adjektivformen und Stammformen werden zusätzlich geübt.'} Dein Fortschritt wird für jede Richtung getrennt gespeichert.</p></section>`:''}
  <section class="exam-step"><h2><span class="step-number">3</span> Einzelne Wörter hinzufügen oder entfernen</h2><div class="exam-search-row"><div class="exam-search-input"><input id="exam-word-search" type="search" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Lateinische Grundform" aria-label="Lateinische Grundform" autocomplete="off"><button type="button" class="dictionary-clear" id="exam-word-clear" aria-label="Suche löschen" hidden>×</button></div><button class="btn" type="button" id="exam-word-submit">Suchen</button></div><div id="exam-word-results" aria-live="polite"></div><div class="exam-added-words" id="exam-added-words" aria-live="polite" hidden></div></section>
  <div class="exam-plan-save"><p id="exam-word-count" aria-live="polite"></p><p id="exam-error" role="alert"></p><button class="btn" id="test-round-start" type="submit">Übung starten</button><button class="btn secondary" id="test-round-extra" type="button" hidden>Noch eine Runde üben</button></div></form>
 `;
  document.querySelector('#exam-back').textContent=state.testPlan?.lessons?.length?'← Zur Zusammenfassung':'← Freies Üben';document.querySelector('#exam-back').onclick=()=>{if(state.testPlan?.lessons?.length)renderPlanSummary('test');else{freeGoal=null;freeOverview()}};document.querySelectorAll('[data-test-pack-help]').forEach(b=>b.onclick=showPackHelp);
- const direction=document.querySelector('#test-direction');if(direction)direction.onchange=()=>{testDraft.direction=direction.value;persistTestDraft();renderTestWords()};
+ const direction=document.querySelector('#test-direction');if(direction)direction.onchange=()=>{testDraft.direction=direction.value;persistTestDraft();renderTestPlan()};
  document.querySelector('#exam-date').oninput=e=>{testDraft.date=e.target.value};document.querySelector('#exam-date').onblur=()=>{if(!testDraft.date||(validTestDate(testDraft.date)&&testDraft.date>=examDay()))persistTestDraft()};
  document.querySelectorAll('[data-exam-lesson]').forEach(b=>b.onclick=()=>{selectTestLesson(+b.dataset.examLesson);renderTestPlan()});
  document.querySelectorAll('[data-exam-pack]').forEach(b=>b.onchange=e=>{testDraft.packs[+b.dataset.examPack]=e.target.value==='all'?null:+e.target.value;persistTestDraft();renderTestWords()});
