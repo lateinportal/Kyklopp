@@ -1,7 +1,8 @@
-import {improveWorksheetResults} from './results.js?v=aba9dc197b81';
-import {installWorksheetToolDock,installWorksheetTouchActions} from './dock.js?v=aba9dc197b81';
-import {improveFreiarbeitVariants,improveFreiarbeitCorrectionStyle} from './freiarbeit-variants.js?v=aba9dc197b81';
-import {upgradeTranslationTeacher,translationAssessmentCSS} from './translation-assessment-runtime.js?v=aba9dc197b81';
+import {improveWorksheetResults} from './results.js?v=b036ba5f6951';
+import {installWorksheetToolDock,installWorksheetTouchActions} from './dock.js?v=b036ba5f6951';
+import {improveFreiarbeitVariants,improveFreiarbeitCorrectionStyle} from './freiarbeit-variants.js?v=b036ba5f6951';
+import {upgradeTranslationTeacher,translationAssessmentCSS} from './translation-assessment-runtime.js?v=b036ba5f6951';
+import {upgradeFamiliaChapterPicker} from './familia-chapter-picker.js?v=b036ba5f6951';
 export function installTabletKeyboardNavigation(){
  const tablet=/iPad/i.test(navigator.userAgent)||(/Macintosh|MacIntel/i.test(navigator.userAgent+' '+navigator.platform)&&navigator.maxTouchPoints>0);
  if(!tablet)return;
@@ -205,6 +206,7 @@ export function applyWorksheetRun(run){
 
 export function prepareEmbeddedHTML(html,config){
  const doc=new DOMParser().parseFromString(html,'text/html');
+ upgradeFamiliaChapterPicker(doc);
  const originalScripts=[...doc.scripts];
  if(!originalScripts.some(script=>/\b(?:localStorage|KykloppExercise)\b/.test(script.textContent))){
   throw new Error('Diese HTML-Datei speichert ihren Bearbeitungsstand noch nicht. Bitte zuerst die Speicherung für diese Übung ergänzen.');
