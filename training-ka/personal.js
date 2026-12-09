@@ -43,7 +43,7 @@
  let snapshot,memory={},adapter,claimed=false,blocked=false,dirty=false,saving=false,pendingAnswers=false;
  let generation=0,timer,polling=false,pendingRequest=null,pendingGeneration=0,settingsBusy=false,teacherRefresh;
  let activeDialog=null,modalSurfaces=[];
- let templateDocument=null,embedChannel=null,embedSettingsDirty=false,embedLive=false,embeddedModal=false;
+ let templateDocument=null,embedChannel=null,embedSettingsDirty=false,embedLive=false,embeddedModal=false,embeddedHeight=null;
  let toolDock=null,toolData=null,dockLoading=null;
  let trainingListFingerprint=null,trainingListRequest=0,openingTraining=false;
  let libraryFingerprint=null,libraryRequest=0,deletingTemplate=false;
@@ -174,7 +174,7 @@
     const {prepareEmbeddedHTML}=await import(new URL('embed.js?v='+(buildVersion||'1'),assets));
     templateDocument??=await rpc('document',{p_token:token});
     embedChannel=crypto.randomUUID();
-    embedSettingsDirty=false;embedLive=false;
+    embedSettingsDirty=false;embedLive=false;embeddedHeight=null;
     // Local checkers need submit events; the injected CSP still blocks form navigation.
     frame.setAttribute('sandbox','allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox');
     frame.removeAttribute('src');
@@ -371,6 +371,7 @@
    embeddedModal=true;toolDock?.update(null);openModalSurfaces();positionDialog();
   }else if(!open&&embeddedModal){
    embeddedModal=false;closeModalSurfaces();toolDock?.update(toolData);
+   if(embeddedHeight!==null)window.KAPersonal.height(embeddedHeight);
   }
  }
  window.addEventListener('message',async event=>{
@@ -384,7 +385,10 @@
    const saved=await saveSettings(message.settings);
    postEmbed('settings-result',{id:message.id,saved,settings:snapshot.settings});
   }
-  if(message.type==='height'&&!embeddedModal)window.KAPersonal.height(message.height);
+  if(message.type==='height'&&Number.isFinite(message.height)){
+   embeddedHeight=message.height;
+   if(!embeddedModal)window.KAPersonal.height(embeddedHeight);
+  }
   if(message.type==='modal')embeddedOverlay(message.open===true);
   if(message.type==='settings-dirty')embedSettingsDirty=message.dirty===true;
   if(message.type==='tools')showToolDock(message.tools);

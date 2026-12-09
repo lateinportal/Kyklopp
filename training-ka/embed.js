@@ -1,8 +1,8 @@
-import {improveWorksheetResults} from './results.js?v=4847e896219f';
-import {installWorksheetToolDock,installWorksheetTouchActions} from './dock.js?v=4847e896219f';
-import {improveFreiarbeitVariants,improveFreiarbeitCorrectionStyle} from './freiarbeit-variants.js?v=4847e896219f';
-import {upgradeTranslationTeacher,translationAssessmentCSS} from './translation-assessment-runtime.js?v=4847e896219f';
-import {upgradeFamiliaChapterPicker} from './familia-chapter-picker.js?v=4847e896219f';
+import {improveWorksheetResults} from './results.js?v=c85dce958021';
+import {installWorksheetToolDock,installWorksheetTouchActions} from './dock.js?v=c85dce958021';
+import {improveFreiarbeitVariants,improveFreiarbeitCorrectionStyle} from './freiarbeit-variants.js?v=c85dce958021';
+import {upgradeTranslationTeacher,translationAssessmentCSS} from './translation-assessment-runtime.js?v=c85dce958021';
+import {upgradeFamiliaChapterPicker} from './familia-chapter-picker.js?v=c85dce958021';
 export function installTabletKeyboardNavigation(){
  const tablet=/iPad/i.test(navigator.userAgent)||(/Macintosh|MacIntel/i.test(navigator.userAgent+' '+navigator.platform)&&navigator.maxTouchPoints>0);
  if(!tablet)return;
@@ -208,6 +208,12 @@ export function prepareEmbeddedHTML(html,config){
  const doc=new DOMParser().parseFromString(html,'text/html');
  upgradeFamiliaChapterPicker(doc);
  const originalScripts=[...doc.scripts];
+ // Familia pages expand their outer frame to the complete content height.
+ // Keep scrolling in the surrounding page, including for existing uploads.
+ if(originalScripts.some(script=>script.textContent.includes('function installFamiliaRomana()'))){
+  const layout=doc.createElement('style');layout.dataset.familiaSingleScroll='';
+  layout.textContent='html{overflow-y:clip}';doc.head.append(layout);
+ }
  if(!originalScripts.some(script=>/\b(?:localStorage|KykloppExercise)\b/.test(script.textContent))){
   throw new Error('Diese HTML-Datei speichert ihren Bearbeitungsstand noch nicht. Bitte zuerst die Speicherung für diese Übung ergänzen.');
  }
