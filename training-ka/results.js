@@ -1,4 +1,4 @@
-import {improveStamatiaMeaningRating} from './stamatia-rating.js?v=0a5f1e89dd5d';
+import {improveStamatiaMeaningRating} from './stamatia-rating.js?v=4847e896219f';
 export function worksheetCaptureRating(question,fields,attempt){
  const evidence=question.worksheetEvidence??={units:{},attempts:0};
  evidence.attempts=Math.max(evidence.attempts,attempt);
