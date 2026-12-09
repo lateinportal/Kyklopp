@@ -2576,8 +2576,10 @@ function familiaLatinAnswerField(input){
 document.addEventListener('keydown',event=>{
  const input=event.target;if(!familiaLatinAnswerField(input))return;
  if(event.key==='Alt'&&event.code!=='AltRight'&&!event.ctrlKey&&!event.metaKey){event.preventDefault();familiaMacronAltHeld=true;return;}
- if(!event.altKey||event.ctrlKey||event.metaKey||event.isComposing||event.getModifierState?.('AltGraph'))return;
- const key=!/^[aeiouy]$/i.test(event.key)&&/^Key[AEIOUY]$/.test(event.code)?event.code.slice(3).toLowerCase():event.key.toLowerCase(),chars={a:'ā',e:'ē',i:'ī',o:'ō',u:'ū',y:'ȳ'};
+ if(event.metaKey||event.isComposing)return;
+ const altGr=event.getModifierState?.('AltGraph')||event.ctrlKey&&event.altKey;
+ if(!altGr&&(!event.altKey||event.ctrlKey))return;
+ const key=!/^[aeiouy]$/i.test(event.key)&&/^Key[AEIOUY]$/.test(event.code)?event.code.slice(3).toLowerCase():event.key.toLowerCase(),chars=altGr?{i:'ĭ'}:{a:'ā',e:'ē',i:'ī',o:'ō',u:'ū',y:'ȳ'};
  if(!chars[key])return;event.preventDefault();event.stopPropagation();
  const char=event.shiftKey||event.getModifierState?.('CapsLock')||event.key===key.toUpperCase()?chars[key].toUpperCase():chars[key],start=input.selectionStart,end=input.selectionEnd;
  if(input.maxLength>0&&input.value.length-(end-start)+1>input.maxLength)return;
