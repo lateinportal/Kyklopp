@@ -2482,10 +2482,10 @@ function showTrainingLevelEditor(){
 }
 function orderGrammarForms(queue){
  const wordTypeOrder={Verb:0,Adjektiv:1,Substantiv:2,Pronomen:3};
- const forms=queue.filter(item=>item.t.id==='forms').sort((a,b)=>
+ const forms=queue.filter(item=>['forms','forms-translation'].includes(item.t.id)).sort((a,b)=>
   (wordTypeOrder[a.c.pos]??4)-(wordTypeOrder[b.c.pos]??4));
  let nextForm=0;
- return queue.map(item=>item.t.id==='forms'?forms[nextForm++]:item);
+ return queue.map(item=>['forms','forms-translation'].includes(item.t.id)?forms[nextForm++]:item);
 }
 function orderTrainingQueue(queue){
  const choices=E.mixQueue(queue.filter(item=>item.t.id==='choice'));
@@ -2840,7 +2840,12 @@ function examExtraMarkup(required,cards){
  const coverage=fresh?' '+fresh+(fresh===1?' Prüfungswort ist noch ungeübt.':' Prüfungswörter sind noch ungeübt.'):'';
  return warning+'<p class="note">Prüfungsstoff ist noch offen.'+coverage+'</p><button type="button" class="btn secondary" id="exam-extra-start">Freiwillige Zusatzrunde · '+tasks+' Aufgaben</button>';
 }
-function trainingTaskTypes(c,level){if(c.book==='familia-romana')return E.tasks(c,level).filter(t=>t.id==='translation'||t.id==='forms');const recallOnly=pfor(c).stage>=3;return E.tasks(c,level).filter(t=>!['class','missing'].includes(t.id)&&!(recallOnly&&t.id==='choice'))}
+function familiaVocabularyTasks(c,level){
+ const tasks=E.tasks(c,level),forms=tasks.find(t=>t.id==='forms'),translation=tasks.find(t=>t.id==='translation');
+ if(!forms)return [translation];
+ return [{...forms,id:'forms-translation',title:forms.title.replace(/\.$/,'')+' und übersetze das Wort.',fields:[...forms.fields,{...translation.fields[0],translation:true}],answer:forms.answer+' · '+c.de}];
+}
+function trainingTaskTypes(c,level){if(c.book==='familia-romana')return familiaVocabularyTasks(c,level);const recallOnly=pfor(c).stage>=3;return E.tasks(c,level).filter(t=>!['class','missing'].includes(t.id)&&!(recallOnly&&t.id==='choice'))}
 function settleCompletedTrainingRounds(cards,level){
  let changed=false;
  for(const c of cards){const p=state.progress[c.id];if(!p?.passed?.length||p.due>Date.now())continue;
@@ -2927,7 +2932,7 @@ function renderTestPlan(){
  <section class="exam-step"><h2><span class="step-number">2</span> Welche Lektionen kommen im Test dran?</h2><div class="lesson-list">${lessons.map(l=>`<button type="button" class="lesson-chip ${testDraft.lessons.includes(l)?'selected':''}" data-exam-lesson="${l}" aria-pressed="${testDraft.lessons.includes(l)}" aria-label="Lektion ${l}">${l}</button>`).join('')}</div>
  <div class="exam-packs" ${currentBook().hasPacks?"":"hidden"}>${[...testDraft.lessons].sort((a,b)=>a-b).map(l=>`<div class="exam-pack-field"><label for="exam-pack-${l}">Bis zu welchem Päckchen in Lektion ${l}?</label><div class="exam-pack-select"><select id="exam-pack-${l}" data-exam-pack="${l}" aria-label="Päckchen für Lektion ${l}"><option value="all" ${testDraft.packs[l]==null?'selected':''}>Alle Päckchen</option>${lessonPacks(l).map(x=>`<option value="${x.number}" ${Number(testDraft.packs[l])===x.number?'selected':''}>${x.number===1?'Nur Päckchen '+esc(x.label):'Päckchen '+esc(lessonPacks(l)[0].label)+' bis '+esc(x.label)}</option>`).join('')}</select><button type="button" class="pack-help-button" data-test-pack-help aria-label="Was ist ein Päckchen? Wo finde ich die Nummer?" aria-haspopup="dialog">?</button></div></div>`).join('')}</div>
  </section>
-${state.bookId==='familia-romana'?`<section class="exam-step"><h2>Übersetzungsrichtung</h2><label for="test-direction">Wie möchtest du übersetzen?</label><select id="test-direction"><option value="la-de" ${testDraft.direction!=='de-la'?'selected':''}>Latein → Deutsch</option><option value="de-la" ${testDraft.direction==='de-la'?'selected':''}>Deutsch → Latein</option></select><p class="note">${testDraft.direction==='de-la'?'Grundform und zugehörige Formen werden gemeinsam in einer einzigen Zeile eingegeben.':'Genitiv und Genus, Adjektivformen und Stammformen werden zusätzlich geübt.'} Dein Fortschritt wird für jede Richtung getrennt gespeichert.</p></section>`:''}
+${state.bookId==='familia-romana'?`<section class="exam-step"><h2>Übersetzungsrichtung</h2><label for="test-direction">Wie möchtest du übersetzen?</label><select id="test-direction"><option value="la-de" ${testDraft.direction!=='de-la'?'selected':''}>Latein → Deutsch</option><option value="de-la" ${testDraft.direction==='de-la'?'selected':''}>Deutsch → Latein</option></select><p class="note">${testDraft.direction==='de-la'?'Grundform und zugehörige Formen werden gemeinsam in einer einzigen Zeile eingegeben.':'Grammatikformen und Bedeutung werden gemeinsam in einer Aufgabe eingegeben.'} Dein Fortschritt wird für jede Richtung getrennt gespeichert.</p></section>`:''}
  <section class="exam-step"><h2><span class="step-number">3</span> Einzelne Wörter hinzufügen oder entfernen</h2><div class="exam-search-row"><div class="exam-search-input"><input id="exam-word-search" type="search" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Lateinische Grundform" aria-label="Lateinische Grundform" autocomplete="off"><button type="button" class="dictionary-clear" id="exam-word-clear" aria-label="Suche löschen" hidden>×</button></div><button class="btn" type="button" id="exam-word-submit">Suchen</button></div><div id="exam-word-results" aria-live="polite"></div><div class="exam-added-words" id="exam-added-words" aria-live="polite" hidden></div></section>
  <div class="exam-plan-save"><button class="btn secondary" id="test-all-start" type="button">Alle ausgewählten Vokabeln üben</button><p class="note">Alle Wörter deiner Auswahl – ohne Aufgabenlimit und beliebig oft wiederholbar.</p><p id="exam-word-count" aria-live="polite"></p><p id="exam-error" role="alert"></p><button class="btn" id="test-round-start" type="submit">Übung starten</button><button class="btn secondary" id="test-round-extra" type="button" hidden>Noch eine Runde üben</button></div></form>
 `;
