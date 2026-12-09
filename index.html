@@ -2566,6 +2566,26 @@ function wordLearningDetails(card){
  return parts.length?'<details class="details"><summary>Beispiele & Lernhinweise</summary>'+parts.join('')+'</details>':'';
 }
 
+// Keep the Pensa keyboard shortcuts available for Familia vocabulary answers.
+let familiaMacronAltHeld=false;
+function familiaLatinAnswerField(input){
+ if(state.bookId!=='familia-romana'||!session||input?.readOnly||input?.disabled||!input?.matches?.('.answers input'))return false;
+ const task=session.queue?.[session.index]?.t,index=[...document.querySelectorAll('.answers input')].indexOf(input);
+ return task?.kind==='input'&&task.id!=='translation'&&task.fields?.[index]&&!task.fields[index].translation;
+}
+document.addEventListener('keydown',event=>{
+ const input=event.target;if(!familiaLatinAnswerField(input))return;
+ if(event.key==='Alt'&&event.code!=='AltRight'&&!event.ctrlKey&&!event.metaKey){event.preventDefault();familiaMacronAltHeld=true;return;}
+ if(!event.altKey||event.ctrlKey||event.metaKey||event.isComposing||event.getModifierState?.('AltGraph'))return;
+ const key=!/^[aeiouy]$/i.test(event.key)&&/^Key[AEIOUY]$/.test(event.code)?event.code.slice(3).toLowerCase():event.key.toLowerCase(),chars={a:'ā',e:'ē',i:'ī',o:'ō',u:'ū',y:'ȳ'};
+ if(!chars[key])return;event.preventDefault();event.stopPropagation();
+ const char=event.shiftKey||event.getModifierState?.('CapsLock')||event.key===key.toUpperCase()?chars[key].toUpperCase():chars[key],start=input.selectionStart,end=input.selectionEnd;
+ if(input.maxLength>0&&input.value.length-(end-start)+1>input.maxLength)return;
+ input.setRangeText(char,start,end,'end');input.dispatchEvent(new Event('input',{bubbles:true}));
+},true);
+document.addEventListener('keyup',event=>{if(event.key==='Alt'&&familiaMacronAltHeld){event.preventDefault();familiaMacronAltHeld=false;}},true);
+window.addEventListener('blur',()=>{familiaMacronAltHeld=false;});
+
 function matchesExerciseField(task,field,value){
  if(field.entryParts)return matchesLatinEntry(value,field.entryParts);
  if(state.bookId==='familia-romana'&&task.id!=='translation'&&!field.translation)return field.answers.some(answer=>normalizeLatinInput(value)===normalizeLatinInput(answer));
