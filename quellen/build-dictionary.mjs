@@ -138,6 +138,8 @@ for(const c of cards){
  coverage.push({id:c.id,latin:c.latin,pos:c.pos,lesson:c.lesson,models:keys,status,count:unique.size});
  if(inflect&&status==='Zu prüfen')unknown.push({latin:c.latin,grammar:c.grammar,pos:c.pos,cls:c.cls,id:c.id});
 }
+// Attested source forms for entries whose sheet lacks a complete paradigm.
+if(familia){const attested={"fr-37d2facb5b1504":["adversum"],"fr-1d2c7200b1270f":["affectum"],"fr-f15425040018d4":["causālēs"],"fr-83c73d00c7404f":["commūne"],"fr-09415056368c0c":["īnflectuntur"],"fr-ddded1b55468a0":["ratiōnālēs"],"fr-1e12509c6bba51":["similia"]};const tag=label('Belegte Form im Kapiteltext');for(const [id,words]of Object.entries(attested))for(const word of words)if(byCard[id]&&!byCard[id].some(([form])=>norm(form)===norm(word)))byCard[id].push([word,[tag]]);}
 if(!prima&&!familia){fs.writeFileSync('dictionary-coverage.json',JSON.stringify(coverage,null,2));fs.writeFileSync('dictionary-unresolved.json',JSON.stringify(unknown,null,2));}
 fs.writeFileSync(familia?'dist/familia-romana-forms.js':prima?'dist/prima-nova-forms.js':'dist/morphology-data.js',(familia?'window.FAMILIA_ROMANA_FORMS=':prima?'window.PRIMA_NOVA_FORMS=':'window.ROMA_FORMS=')+JSON.stringify({tags:data.pos,byCard,source:'Collatinus / CLTK',license:'GPL-3.0-or-later',version:1})+';');
 console.log(JSON.stringify({cards:cards.length,modelled:coverage.filter(x=>x.models.length).length,unresolved:unknown.length,forms:Object.values(byCard).reduce((s,x)=>s+x.length,0),unknown},null,2));
