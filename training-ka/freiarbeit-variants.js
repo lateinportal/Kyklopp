@@ -1,4 +1,4 @@
-import {kykloppPCVariants} from './pc-variants.js?v=4dccc2337c05';
+import {kykloppPCVariants} from './pc-variants.js?v=ea33b6cd4afb';
 export function kykloppSyntaxIssues(actual,expected,text){
  const issues=[],add=(start,end,hint)=>issues.push({code:'Sb',side:'left',weight:.5,start,end,actual:text.slice(start,end),expected:'',hint});
  if(/^(wo|wer|was|wann|warum|wie|wohin|woher|weshalb|wieso)$/.test(expected[0]?.key)){
