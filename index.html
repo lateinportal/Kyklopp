@@ -915,7 +915,7 @@ function open(options){
  }
  root.querySelector('#fr-reading-back').onclick=()=>{dispose();onBack();};
  select.onchange=()=>{chapter=+select.value;section=1;render();content.scrollIntoView({block:'start'});};
- tabs.onclick=e=>{const b=e.target.closest('[data-section]');if(!b||b.disabled)return;section=+b.dataset.section;render();content.scrollIntoView({block:'start'});};
+ tabs.onclick=e=>{const b=e.target.closest('[data-section]');if(!b||b.disabled)return;section=+b.dataset.section;render();};
  root.querySelector('#fr-reading-done').onclick=()=>{const key=readKey(section);if(storage.read[key])delete storage.read[key];else storage.read[key]=Date.now();persist();paintProgress();status.textContent=storage.read[key]?'Abschnitt als gelesen gespeichert.':'Lesestatus zurückgesetzt.';};
  root.querySelector('#fr-reading-next').onclick=()=>{if(section<getChapter().count)section++;else if(chapter<35){chapter++;section=1;}else{select.focus();return;}render();root.scrollIntoView({block:'start'});};
  for(const button of root.querySelectorAll('[data-color]')){button.onpointerdown=e=>{lastRange=currentSelection()?.cloneRange()||lastRange;e.preventDefault();};button.onclick=()=>{const offsets=selectedOffsets(lastRange);color=button.dataset.color;root.style.setProperty('--pen-color',palette[color].value);root.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(offsets)applyOffsets(offsets);else persist();};}
