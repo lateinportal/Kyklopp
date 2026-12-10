@@ -18,7 +18,7 @@ function describe(id,c){
  }
  return parts.filter(Boolean).join(' · ')||'Form';
 }
-let index=null;function ensureIndex(){if(index)return;index=new Map();for(const c of cards)for(const [form,tags] of data.byCard[c.id]||[]){let n=normalize(form);if(!index.has(n))index.set(n,new Map());let entries=index.get(n);if(!entries.has(c.id))entries.set(c.id,{card:c,forms:[]});entries.get(c.id).forms.push({form,tags});}}
+let index=null;function ensureIndex(){if(index)return;index=new Map();for(const c of cards)for(const [form,tags] of data.byCard[c.id]||[]){for(const variant of c.book==='familia-romana'&&/^\([\p{L}\p{M}]+\)[\p{L}\p{M}]/u.test(form)?[form,form.replace(/[()]/g,''),form.replace(/^\([^()]+\)/,'')]:[form]){let n=normalize(variant);if(!index.has(n))index.set(n,new Map());let entries=index.get(n);if(!entries.has(c.id))entries.set(c.id,{card:c,forms:[]});entries.get(c.id).forms.push({form:variant,tags});}}}
 function search(query){
  let q=normalize(query);if(!q)return cards.map(card=>({card,forms:[],exact:false}));ensureIndex();let found=new Map();
  for(const hit of index.get(q)?.values()||[])found.set(hit.card.id,{...hit,exact:true});
