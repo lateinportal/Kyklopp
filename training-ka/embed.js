@@ -1,8 +1,8 @@
-import {improveWorksheetResults} from './results.js?v=d7265363620b';
-import {installWorksheetToolDock,installWorksheetTouchActions} from './dock.js?v=d7265363620b';
-import {improveFreiarbeitVariants,improveFreiarbeitCorrectionStyle} from './freiarbeit-variants.js?v=d7265363620b';
-import {upgradeTranslationTeacher,translationAssessmentCSS} from './translation-assessment-runtime.js?v=d7265363620b';
-import {upgradeFamiliaChapterPicker} from './familia-chapter-picker.js?v=d7265363620b';
+import {improveWorksheetResults} from './results.js?v=13e453cf1601';
+import {installWorksheetToolDock,installWorksheetTouchActions} from './dock.js?v=13e453cf1601';
+import {improveFreiarbeitVariants,improveFreiarbeitCorrectionStyle} from './freiarbeit-variants.js?v=13e453cf1601';
+import {upgradeTranslationTeacher,translationAssessmentCSS} from './translation-assessment-runtime.js?v=13e453cf1601';
+import {upgradeFamiliaChapterPicker} from './familia-chapter-picker.js?v=13e453cf1601';
 export function installTabletKeyboardNavigation(){
  const tablet=/iPad/i.test(navigator.userAgent)||(/Macintosh|MacIntel/i.test(navigator.userAgent+' '+navigator.platform)&&navigator.maxTouchPoints>0);
  if(!tablet)return;
