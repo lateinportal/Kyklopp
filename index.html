@@ -600,7 +600,10 @@ let meaningsOnly=accepted.filter(x=>splitMeanings(x).length===1);
 return parts.length>1&&parts.every(x=>x&&matches(x,meaningsOnly));
 }
 function matchesAllMeanings(value,c){
- const text=c.de.replace(/\b(?:Subst\.|Adj\.|Perf\.|Pl\.)/g,';');
+ // Editorial labels describe a gloss and are not required answer words.
+ const cleanGloss=s=>c.book==='familia-romana'?String(s||'').replace(/\(\s*auch\s*:?\s*\)\s*:?\s*/gi,''):String(s||'');
+ value=cleanGloss(value);
+ const text=cleanGloss(c.de).replace(/\b(?:Subst\.|Adj\.|Perf\.|Pl\.)/g,';');
  if(matches(value,[c.de,text]))return true;
  const groups=splitMeanings(text).map(part=>glossVariants(part).map(normalize).filter(Boolean)).filter(group=>group.length);
  const subjects=(groups[0]||[]).map(v=>/^(ich|du|er|sie|es|wir|ihr)\s+/.exec(v)?.[1]).filter(Boolean);
