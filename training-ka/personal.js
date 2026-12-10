@@ -42,7 +42,7 @@
  const journalKey='kyklopp-personal-draft-'+token;
  let snapshot,memory={},adapter,claimed=false,blocked=false,dirty=false,saving=false,pendingAnswers=false;
  let generation=0,timer,polling=false,pendingRequest=null,pendingGeneration=0,settingsBusy=false,teacherRefresh;
- let activeDialog=null,modalSurfaces=[];
+ let activeDialog=null,modalSurfaces=[],modalBackdrop='rgba(255,255,255,.86)';
  let templateDocument=null,embedChannel=null,embedSettingsDirty=false,embedLive=false,embeddedModal=false,embeddedHeight=null;
  let toolDock=null,toolData=null,dockLoading=null;
  let trainingListFingerprint=null,trainingListRequest=0,openingTraining=false;
@@ -196,14 +196,16 @@
    removeItem(key){if(readonly)return;delete memory[key];modified();}
   };
  }
- function openModalSurfaces(){
+ function openModalSurfaces(backdrop){
+  if(backdrop&&CSS.supports('background-color',backdrop))modalBackdrop=backdrop;
+  for(const item of modalSurfaces)item.cover.style.backgroundColor=modalBackdrop;
   if(modalSurfaces.length)return;
   let current=window,foreground=$('exercise');
   try{
    for(;;){
     const doc=current.document,cover=doc.createElement('div'),style=doc.documentElement.style;
     cover.className='personal-modal-backdrop';
-    cover.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(255,255,255,.86)';
+    cover.style.cssText='position:fixed;inset:0;z-index:2147483000;background:'+modalBackdrop;
     cover.addEventListener('click',()=>{
      if(activeDialog){
       const dialog=activeDialog;
@@ -248,7 +250,7 @@
   closeModalSurfaces();
  }
  function prepareDialog(dialog){
-  if(!activeDialog)openModalSurfaces();
+  if(!activeDialog)openModalSurfaces(dialog.ownerDocument.defaultView.getComputedStyle(dialog,'::backdrop').backgroundColor);
   activeDialog=dialog;toolDock?.update(null);positionDialog();
   dialog.addEventListener('close',closeDialog,{once:true});
  }
@@ -366,7 +368,8 @@
   }
  }catch{}
  new ResizeObserver(scheduleViewport).observe($('exercise'));
- function embeddedOverlay(open){
+ function embeddedOverlay(open,backdrop){
+  if(open)openModalSurfaces(backdrop);
   if(open&&!embeddedModal){
    embeddedModal=true;toolDock?.update(null);openModalSurfaces();positionDialog();
   }else if(!open&&embeddedModal){
@@ -389,7 +392,7 @@
    embeddedHeight=message.height;
    if(!embeddedModal)window.KAPersonal.height(embeddedHeight);
   }
-  if(message.type==='modal')embeddedOverlay(message.open===true);
+  if(message.type==='modal')embeddedOverlay(message.open===true,message.backdrop);
   if(message.type==='settings-dirty')embedSettingsDirty=message.dirty===true;
   if(message.type==='tools')showToolDock(message.tools);
   if(message.type==='input-visibility')keepInputVisible(message.rect);

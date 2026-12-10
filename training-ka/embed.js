@@ -1,8 +1,8 @@
-import {improveWorksheetResults} from './results.js?v=c85dce958021';
-import {installWorksheetToolDock,installWorksheetTouchActions} from './dock.js?v=c85dce958021';
-import {improveFreiarbeitVariants,improveFreiarbeitCorrectionStyle} from './freiarbeit-variants.js?v=c85dce958021';
-import {upgradeTranslationTeacher,translationAssessmentCSS} from './translation-assessment-runtime.js?v=c85dce958021';
-import {upgradeFamiliaChapterPicker} from './familia-chapter-picker.js?v=c85dce958021';
+import {improveWorksheetResults} from './results.js?v=4dccc2337c05';
+import {installWorksheetToolDock,installWorksheetTouchActions} from './dock.js?v=4dccc2337c05';
+import {improveFreiarbeitVariants,improveFreiarbeitCorrectionStyle} from './freiarbeit-variants.js?v=4dccc2337c05';
+import {upgradeTranslationTeacher,translationAssessmentCSS} from './translation-assessment-runtime.js?v=4dccc2337c05';
+import {upgradeFamiliaChapterPicker} from './familia-chapter-picker.js?v=4dccc2337c05';
 export function installTabletKeyboardNavigation(){
  const tablet=/iPad/i.test(navigator.userAgent)||(/Macintosh|MacIntel/i.test(navigator.userAgent+' '+navigator.platform)&&navigator.maxTouchPoints>0);
  if(!tablet)return;
@@ -130,7 +130,8 @@ export function embeddedExercise(config){
   const height=Math.max(...[...document.body.children].filter(node=>!['SCRIPT','STYLE'].includes(node.tagName)&&!node.matches('.card-drag-ghost'))
    .map(node=>node.getBoundingClientRect().bottom+scrollY+16),300);
   send('height',{height});
-  send('modal',{open:Boolean(document.querySelector('dialog[open]'))});
+  const dialog=document.querySelector('dialog[open]');
+  send('modal',{open:Boolean(dialog),backdrop:dialog?getComputedStyle(dialog,'::backdrop').backgroundColor:null});
   protect();
  }
  document.addEventListener('DOMContentLoaded',()=>{
