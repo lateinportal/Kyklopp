@@ -2755,7 +2755,7 @@ function vocabularyFieldLabel(task,field){return requiresAllFamiliaMeanings(task
 function matchesExerciseField(task,field,value){
  if(requiresAllFamiliaMeanings(task,field))return E.matchesAllMeanings(value,session.queue[session.index].c);
  if(field.entryParts)return matchesLatinEntry(value,field.entryParts);
- if(state.bookId==='familia-romana'&&task.id!=='translation'&&!field.translation)return field.answers.some(answer=>normalizeLatinInput(value)===normalizeLatinInput(answer));
+ if(state.bookId==='familia-romana'&&!session?.dictionaryRound&&task.id!=='translation'&&!field.translation)return field.answers.some(answer=>normalizeLatinInput(value)===normalizeLatinInput(answer));
  if(session?.dictionaryRound&&task.id==='translation')return E.matchesAllMeanings(value,session.queue[session.index].c);
  return (task.id==='translation'||field.translation?E.matchesTranslation:E.matches)(value,field.answers);
 }
